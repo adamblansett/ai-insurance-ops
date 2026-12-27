@@ -15,7 +15,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY pyproject.toml alembic.ini ./
 COPY alembic ./alembic
 COPY app ./app
-RUN pip install --no-cache-dir . \
+RUN pip install --no-cache-dir ".[worker]" \
     && mkdir -p /data/storage \
     && chown -R appuser:appgroup /app /data/storage
 

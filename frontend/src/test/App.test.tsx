@@ -152,7 +152,7 @@ function buildApiMock() {
         status: 'ok',
         service: 'ai-insurance-ops',
         app_name: 'AI Insurance Operations',
-        version: '0.1.0',
+        version: '1.1.0',
         environment: 'test',
         llm_provider: 'mock',
         database: 'ok',

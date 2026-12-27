@@ -8,10 +8,13 @@ import structlog
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.config import Settings
+from app.core.telemetry import normalize_metric_path, record_http_request
 
 logger = structlog.get_logger(__name__)
 
-_HEALTH_PATHS = frozenset({"/api/v1/health", "/api/v1/health/live", "/api/v1/health/ready"})
+_RATE_LIMIT_EXEMPT_PATHS = frozenset(
+    {"/api/v1/health", "/api/v1/health/live", "/api/v1/health/ready", "/metrics"}
+)
 
 
 class SecurityHeadersMiddleware:
@@ -83,7 +86,14 @@ class SecurityHeadersMiddleware:
         try:
             await self.app(scope, receive, send_wrapper)
         finally:
-            duration_ms = round((time.monotonic() - started) * 1000.0, 2)
+            duration_seconds = max(0.0, time.monotonic() - started)
+            duration_ms = round(duration_seconds * 1000.0, 2)
+            record_http_request(
+                method=method,
+                path=normalize_metric_path(scope),
+                status_code=status_code,
+                duration_seconds=duration_seconds,
+            )
             logger.info(
                 "http_request_completed",
                 method=method,
@@ -119,7 +129,7 @@ class RateLimitMiddleware:
             return
 
         path = str(scope.get("path", ""))
-        if path in _HEALTH_PATHS:
+        if path in _RATE_LIMIT_EXEMPT_PATHS:
             await self.app(scope, receive, send)
             return
 

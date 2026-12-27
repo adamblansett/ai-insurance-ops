@@ -73,4 +73,31 @@ test.describe('AI Insurance Operations live E2E workflow', () => {
     await expect(page.getByText(/\[REDACTED_SSN\]/i).first()).toBeVisible();
     await expect(page.getByText(/\[REDACTED_VIN\]/i).first()).toBeVisible();
   });
+
+  test('verifies Prometheus /metrics telemetry and scheduled worker API live', async ({
+    request,
+  }) => {
+    const apiBase = process.env.E2E_API_URL || 'http://127.0.0.1:8000';
+
+    const schedulesResp = await request.get('/api/v1/workers/schedules');
+    expect(schedulesResp.ok()).toBeTruthy();
+    const schedulesBody = await schedulesResp.json();
+    expect(schedulesBody.schedules.length).toBeGreaterThanOrEqual(3);
+
+    const runResp = await request.post('/api/v1/workers/tasks/audit_chain_verification/run', {
+      data: { mode: 'inline' },
+    });
+    expect(runResp.ok()).toBeTruthy();
+    const runBody = await runResp.json();
+    expect(runBody.status).toBe('completed');
+    expect(runBody.result.valid).toBe(true);
+
+    const metricsResp = await request.get(`${apiBase}/metrics`);
+    expect(metricsResp.ok()).toBeTruthy();
+    const metricsText = await metricsResp.text();
+    expect(metricsText).toContain('ai_insurance_ops_app_info');
+    expect(metricsText).toContain('version="1.1.0"');
+    expect(metricsText).toContain('ai_insurance_ops_audit_chain_valid 1.0');
+    expect(metricsText).toContain('ai_insurance_ops_worker_runs_total');
+  });
 });

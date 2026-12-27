@@ -11,6 +11,7 @@ docker compose up --build
 - **Frontend UI:** `http://localhost:3000`
 - **FastAPI & OpenAPI:** `http://localhost:8000/docs`
 - **Health Probes:** `GET /api/v1/health/live` and `GET /api/v1/health/ready`
+- **Prometheus Telemetry:** `GET /metrics` (rate-limit exempt)
 
 ### Optional Profiles
 
@@ -18,7 +19,7 @@ docker compose up --build
   ```bash
   docker compose --profile ollama up --build
   ```
-- **Distributed Celery Background Ingestion Worker:**
+- **Distributed Celery Worker + Beat Scheduler (`celery-worker`, `celery-beat`):**
   ```bash
   TASK_EXECUTION_MODE=celery docker compose --profile worker up --build
   ```

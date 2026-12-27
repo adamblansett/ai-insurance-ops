@@ -7,6 +7,7 @@ from app.claims.schemas import ClaimCreateIn, ClaimOut
 from app.claims.triage import evaluate_fnol_triage
 from app.core.auth import Actor
 from app.core.config import Settings
+from app.core.telemetry import record_claim_triaged
 from app.db.base import quantize_money
 from app.db.models import Claim, Policy
 from app.llm.router import LLMRouter
@@ -169,6 +170,14 @@ async def submit_and_triage_claim(
     )
     await db.commit()
     await db.refresh(claim)
+    record_claim_triaged(
+        severity_tier=claim.severity_tier,
+        adjuster_queue=claim.adjuster_queue,
+        is_siu_high_risk=(
+            claim.adjuster_queue == "siu_investigation"
+            or claim.fraud_score >= settings.fraud_siu_threshold
+        ),
+    )
     return claim
 
 
@@ -277,4 +286,12 @@ async def retriage_claim(
     )
     await db.commit()
     await db.refresh(claim)
+    record_claim_triaged(
+        severity_tier=claim.severity_tier,
+        adjuster_queue=claim.adjuster_queue,
+        is_siu_high_risk=(
+            claim.adjuster_queue == "siu_investigation"
+            or claim.fraud_score >= settings.fraud_siu_threshold
+        ),
+    )
     return claim
