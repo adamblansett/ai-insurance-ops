@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, Request, Response, status
 from pydantic import BaseModel
 
+from app import APP_VERSION
 from app.core.config import Settings, get_settings
 from app.db.session import check_db_ready
 
@@ -45,7 +46,7 @@ async def health_live(
         status="ok",
         service=cfg.app_slug,
         app_name=cfg.app_name,
-        version="0.1.0",
+        version=APP_VERSION,
         environment=cfg.app_env,
         llm_provider=cfg.llm_default_provider,
         database="ok",
@@ -71,7 +72,7 @@ async def health_ready(
             status="degraded",
             service=cfg.app_slug,
             app_name=cfg.app_name,
-            version="0.1.0",
+            version=APP_VERSION,
             environment=cfg.app_env,
             llm_provider=cfg.llm_default_provider,
             database="unreachable",
@@ -82,7 +83,7 @@ async def health_ready(
         status="ok",
         service=cfg.app_slug,
         app_name=cfg.app_name,
-        version="0.1.0",
+        version=APP_VERSION,
         environment=cfg.app_env,
         llm_provider=cfg.llm_default_provider,
         database="ok",

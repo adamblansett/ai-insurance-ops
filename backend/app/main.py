@@ -2,14 +2,16 @@ import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
+from app import APP_VERSION
 from app.api.v1.router import api_v1_router
 from app.core.auth import Actor
 from app.core.config import Settings, get_settings, validate_production_security
 from app.core.logging import configure_logging
 from app.core.middleware import RateLimitMiddleware, SecurityHeadersMiddleware
+from app.core.telemetry import refresh_live_metrics, render_prometheus_metrics
 from app.db.session import build_engine, build_session_factory, ensure_db_initialized
 from app.llm.router import LLMRouter
 from app.seed.demo_data import seed_demo_dataset
@@ -49,7 +51,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
 
     application = FastAPI(
         title=cfg.app_name,
-        version="0.1.0",
+        version=APP_VERSION,
         description=(
             "Open-source, self-hosted AI insurance operations platform for policy intake, "
             "claims triage, coverage verification, and underwriting support workflows."
@@ -73,6 +75,14 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     application.add_middleware(RateLimitMiddleware, settings=cfg)
     application.add_middleware(SecurityHeadersMiddleware, settings=cfg)
     application.include_router(api_v1_router, prefix=cfg.api_v1_prefix)
+
+    @application.get("/metrics", tags=["observability"])
+    async def prometheus_metrics(request: Request) -> Response:
+        """Expose Prometheus telemetry including live HITL and SHA-256 audit-chain gauges."""
+        await refresh_live_metrics(request.app)
+        payload, content_type = render_prometheus_metrics()
+        return Response(content=payload, media_type=content_type)
+
     return application
 
 

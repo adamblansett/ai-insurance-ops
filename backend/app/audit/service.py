@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.audit.schemas import AuditChainVerifyOut
 from app.core.auth import Actor
+from app.core.telemetry import record_approval_created, record_approval_decided
 from app.db.base import quantize_money, utcnow
 from app.db.models import (
     ApprovalRequest,
@@ -198,6 +199,7 @@ async def create_approval_request(
     )
     db.add(approval)
     await db.flush()
+    record_approval_created(entity_type=entity_type, risk_level=risk_level)
     return approval
 
 
@@ -319,4 +321,5 @@ async def decide_approval(
     )
     await db.commit()
     await db.refresh(approval)
+    record_approval_decided(entity_type=approval.entity_type, decision=decision)
     return approval
