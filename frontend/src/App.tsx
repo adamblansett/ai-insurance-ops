@@ -326,6 +326,16 @@ export default function App() {
           />
         )}
       </main>
+
+      <footer
+        role="contentinfo"
+        className="border-t border-slate-200 bg-white/80 px-6 py-4 text-[11px] leading-relaxed text-slate-500"
+      >
+        <div className="mx-auto max-w-6xl">
+          <strong className="font-semibold text-slate-700">Important Insurance &amp; Legal Disclaimer:</strong>{' '}
+          AI-assisted insurance operations aid only—not licensed insurance, claims adjustment, actuarial, financial, or legal advice. AI can make mistakes; verify all coverage determinations, reserves, SIU referrals, and underwriting scores with a licensed insurance professional. Provided &ldquo;as is&rdquo; under the MIT License at your own risk with no warranty or liability.
+        </div>
+      </footer>
     </div>
   );
 }
